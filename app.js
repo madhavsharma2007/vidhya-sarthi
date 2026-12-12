@@ -1,451 +1,185 @@
-const STORAGE_KEY = 'mindgarden.notes.v1';
-const FOLDERS_KEY = 'mindgarden.folders.v1';
-
-const defaultFolders = [
-  { name: 'Biology', color: 'green' },
-  { name: 'Ideas', color: 'blue' },
-  { name: 'Reading list', color: 'pink' },
-  { name: 'Personal', color: 'purple' }
+const MAX_SCROLL = 3000;
+const IMAGES = [
+  "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1527430253228-e93688616381?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=600&q=85",
+  "https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?auto=format&fit=crop&w=600&q=85"
 ];
 
-const starterNotes = [
-  {
-    id: 'photosynthesis',
-    title: 'The quiet magic of photosynthesis',
-    folder: 'Biology',
-    body: 'Plants are little solar-powered kitchens. They take sunlight, water, and carbon dioxide and turn them into glucose — their food — while releasing oxygen as a bonus.\n\nThe two main stages are the light-dependent reactions and the Calvin cycle. The first captures energy from sunlight; the second uses that energy to build sugar.',
-    updatedAt: daysAgo(0),
-    favorite: true
-  },
-  {
-    id: 'learning-loop',
-    title: 'Learning is a loop, not a ladder',
-    folder: 'Ideas',
-    body: 'The best learning happens in cycles: try something, notice what happens, reflect, and try again. Getting something wrong is information, not a verdict.',
-    updatedAt: daysAgo(1),
-    favorite: false
-  },
-  {
-    id: 'deep-work',
-    title: 'A few thoughts on deep work',
-    folder: 'Reading list',
-    body: 'Focused time is a skill. Start with one small block, make the next step obvious, and put away the distractions before you begin.',
-    updatedAt: daysAgo(3),
-    favorite: false
-  }
-];
+const hero = document.getElementById('hero');
+const stage = document.getElementById('card-stage');
+const introCopy = document.getElementById('intro-copy');
+const exploreCopy = document.getElementById('explore-copy');
+const progressBar = document.getElementById('progress-bar');
 
-function daysAgo(days) {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString();
+let virtualScroll = 0;
+let morphValue = 0;
+let introPhase = 'scatter';
+let parallaxValue = 0;
+let targetParallax = 0;
+let size = { width: hero.offsetWidth, height: hero.offsetHeight };
+
+const cards = IMAGES.map((src, index) => {
+  const card = document.createElement('article');
+  card.className = 'flip-card';
+  card.innerHTML = `
+    <div class="flip-inner">
+      <div class="card-face">
+        <img src="${src}" alt="Innovation ${index + 1}" draggable="false">
+      </div>
+      <div class="card-face card-back"><span>Details</span></div>
+    </div>`;
+  stage.appendChild(card);
+  return {
+    element: card,
+    scatter: {
+      x: (Math.random() - .5) * Math.min(window.innerWidth * 1.2, 1500),
+      y: (Math.random() - .5) * Math.min(window.innerHeight * .9, 1000),
+      rotation: (Math.random() - .5) * 180,
+      scale: .6,
+      opacity: 0
+    }
+  };
+});
+
+function lerp(start, end, amount) {
+  return start + (end - start) * amount;
 }
 
-function readStorage(key, fallback) {
-  try {
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
-  } catch (error) {
-    console.error(`Could not read ${key} from local storage.`, error);
-    return fallback;
-  }
+function clamp(value, minimum, maximum) {
+  return Math.min(Math.max(value, minimum), maximum);
 }
 
-let folders = readStorage(FOLDERS_KEY, defaultFolders);
-let notes = readStorage(STORAGE_KEY, null);
-if (!Array.isArray(folders) || folders.some(folder => !folder || typeof folder.name !== 'string')) {
-  folders = defaultFolders;
-}
-if (!Array.isArray(notes)) {
-  notes = starterNotes;
-}
-let activeFilter = 'all';
-let activeNoteId = notes[0]?.id ?? null;
-let query = '';
-let toastTimer;
-let assistantRequestId = 0;
-
-const elements = {
-  folderList: document.getElementById('folder-list'),
-  notesList: document.getElementById('notes-list'),
-  title: document.getElementById('note-title'),
-  body: document.getElementById('note-body'),
-  folderSelect: document.getElementById('note-folder'),
-  wordCount: document.getElementById('word-count'),
-  allCount: document.getElementById('all-count'),
-  listHeading: document.getElementById('list-heading'),
-  currentFolderLabel: document.getElementById('current-folder-label'),
-  noteCountLabel: document.getElementById('note-count-label'),
-  listEyebrow: document.getElementById('list-eyebrow'),
-  favoriteButton: document.getElementById('favorite-note'),
-  deleteButton: document.getElementById('delete-note'),
-  editorContent: document.getElementById('editor-content'),
-  emptyEditor: document.getElementById('empty-editor'),
-  assistantResult: document.getElementById('assistant-result'),
-  streakCount: document.getElementById('streak-count'),
-  streakCaption: document.getElementById('streak-caption'),
-  streakChart: document.getElementById('streak-chart'),
-  toast: document.getElementById('toast'),
-  search: document.getElementById('search-input')
-};
-
-function save() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-    localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
-  } catch (error) {
-    console.error('Could not save your notes to local storage.', error);
-    showToast('Could not save. Check your browser storage settings.');
-  }
+function updateSize() {
+  size = { width: hero.offsetWidth, height: hero.offsetHeight };
 }
 
-function activeNote() {
-  return notes.find(note => note.id === activeNoteId) || null;
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[character]);
-}
-
-function formatDate(value) {
-  const date = new Date(value);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-function wordTotal(text) {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
-
-function renderFolders() {
-  const counts = new Map(folders.map(folder => [folder.name, 0]));
-  notes.forEach(note => counts.set(note.folder, (counts.get(note.folder) || 0) + 1));
-  elements.folderList.innerHTML = folders.map((folder, index) => `
-    <button class="folder-item ${activeFilter === `folder:${folder.name}` ? 'active' : ''}" data-folder="${escapeHtml(folder.name)}" type="button">
-      <span class="folder-dot ${['', 'blue', 'pink', 'purple'][index % 4]}"></span>
-      <span>${escapeHtml(folder.name)}</span><span class="folder-count">${counts.get(folder.name) || 0}</span>
-    </button>`).join('');
-  elements.folderSelect.innerHTML = `<option value="">Unsorted</option>${folders.map(folder => `<option value="${escapeHtml(folder.name)}">${escapeHtml(folder.name)}</option>`).join('')}`;
-}
-
-function getVisibleNotes() {
-  let visible = notes.slice();
-  if (activeFilter === 'favorites') visible = visible.filter(note => note.favorite);
-  else if (activeFilter === 'recent') visible = visible.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 5);
-  else if (activeFilter.startsWith('folder:')) visible = visible.filter(note => note.folder === activeFilter.slice(7));
-  if (query) {
-    const searchTerm = query.toLocaleLowerCase();
-    visible = visible.filter(note => `${note.title} ${note.body} ${note.folder}`.toLocaleLowerCase().includes(searchTerm));
-  }
-  return visible.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-}
-
-function renderNotes() {
-  const visible = getVisibleNotes();
-  const filterName = activeFilter === 'all' ? 'All notes'
-    : activeFilter === 'favorites' ? 'Favorites'
-      : activeFilter === 'recent' ? 'Recently edited'
-        : activeFilter.slice(7);
-  elements.listHeading.innerHTML = `${escapeHtml(filterName)}<span class="heading-dot">.</span>`;
-  elements.currentFolderLabel.textContent = filterName;
-  elements.noteCountLabel.textContent = `${visible.length} ${visible.length === 1 ? 'note' : 'notes'}`;
-  elements.allCount.textContent = notes.length;
-  elements.notesList.innerHTML = visible.length ? visible.map(note => `
-    <button class="note-card ${note.id === activeNoteId ? 'active' : ''}" data-note-id="${escapeHtml(note.id)}" type="button">
-      <div class="note-card-top"><h2>${escapeHtml(note.title || 'Untitled note')}</h2>${note.favorite ? '<span class="note-favorite" aria-label="Favorite">♥</span>' : ''}</div>
-      <p class="note-preview">${escapeHtml(note.body || 'A blank page, ready for a new thought.')}</p>
-      <div class="note-card-footer"><span>${formatDate(note.updatedAt)}</span><span class="note-tag">${escapeHtml(note.folder || 'Unsorted')}</span></div>
-    </button>`).join('') : `<div class="empty-list">${query ? 'No notes match your search.' : 'Nothing here yet.<br>Start with a new note.'}</div>`;
-  elements.listEyebrow.textContent = activeFilter === 'favorites' ? 'THE ONES YOU SAVED' : 'YOUR KNOWLEDGE, GROWING';
-  renderFolders();
-}
-
-function renderEditor() {
-  const note = activeNote();
-  elements.editorContent.hidden = !note;
-  elements.emptyEditor.hidden = Boolean(note);
-  if (!note) {
-    elements.title.value = '';
-    elements.body.value = '';
-    elements.wordCount.textContent = '0 words';
-    return;
-  }
-  elements.title.value = note.title;
-  elements.body.value = note.body;
-  elements.folderSelect.value = note.folder || '';
-  elements.wordCount.textContent = `${wordTotal(note.body)} words`;
-  elements.favoriteButton.classList.toggle('is-favorite', note.favorite);
-  elements.favoriteButton.textContent = note.favorite ? '♥' : '♡';
-  elements.favoriteButton.setAttribute('aria-label', note.favorite ? 'Remove from favorites' : 'Add to favorites');
-  document.getElementById('edited-label').textContent = formatDate(note.updatedAt);
-  elements.assistantResult.hidden = true;
-}
-
-function renderStreak() {
-  const activityDays = new Set(notes.map(note => new Date(note.updatedAt).toDateString()));
-  const today = new Date();
-  let streak = 0;
-  const cursor = new Date(today);
-  if (!activityDays.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
-  while (activityDays.has(cursor.toDateString())) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  elements.streakCount.textContent = streak;
-  elements.streakCaption.textContent = streak ? 'You showed up for your ideas.' : 'A little note each day adds up.';
-  const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const days = [];
-  for (let offset = 6; offset >= 0; offset -= 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - offset);
-    const isToday = offset === 0;
-    const hasActivity = activityDays.has(date.toDateString());
-    days.push(`<div class="chart-day" title="${date.toLocaleDateString()}${hasActivity ? ': note activity' : ''}">
-      <span class="chart-bar ${hasActivity ? 'has-activity' : ''} ${isToday && hasActivity ? 'is-today' : ''}" style="height:${hasActivity ? (isToday ? 31 : 23) : 6}px"></span>
-      <span class="chart-label ${isToday ? 'is-today' : ''}">${dayLabels[date.getDay()]}</span>
-    </div>`);
-  }
-  elements.streakChart.innerHTML = days.join('');
+function setScroll(nextScroll) {
+  virtualScroll = clamp(nextScroll, 0, MAX_SCROLL);
+  morphValue = clamp(virtualScroll / 600, 0, 1);
+  progressBar.style.height = `${(virtualScroll / MAX_SCROLL) * 100}%`;
+  introCopy.style.opacity = `${clamp(1 - morphValue * 1.8, 0, 1)}`;
+  introCopy.style.filter = `blur(${morphValue * 10}px)`;
+  introCopy.style.transform = `translate(-50%, calc(-50% - ${morphValue * 20}px))`;
+  exploreCopy.classList.toggle('visible', morphValue > .72);
+  render();
 }
 
 function render() {
-  renderNotes();
-  renderEditor();
-  renderStreak();
-}
+  parallaxValue = lerp(parallaxValue, targetParallax, .08);
+  const isMobile = size.width < 768;
+  const minDimension = Math.min(size.width, size.height);
+  const circleRadius = Math.min(minDimension * .35, 350);
+  const baseRadius = Math.min(size.width, size.height * 1.5);
+  const arcRadius = baseRadius * (isMobile ? 1.4 : 1.1);
+  const arcApexY = size.height * (isMobile ? .38 : .25);
+  const arcCenterY = arcApexY + arcRadius;
+  const spreadAngle = isMobile ? 100 : 130;
+  const startAngle = -90 - (spreadAngle / 2);
+  const step = spreadAngle / (cards.length - 1);
+  const scrollProgress = clamp((virtualScroll - 600) / (MAX_SCROLL - 600), 0, 1);
+  const boundedRotation = -scrollProgress * spreadAngle * .8;
 
-function selectNote(id) {
-  activeNoteId = id;
-  render();
-}
+  cards.forEach((card, index) => {
+    let target;
 
-function createNote() {
-  const id = typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `note-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const note = { id, title: '', folder: '', body: '', updatedAt: new Date().toISOString(), favorite: false };
-  notes.unshift(note);
-  activeFilter = 'all';
-  activeNoteId = note.id;
-  save();
-  render();
-  elements.title.focus();
-}
-
-function updateActiveNote(field, value) {
-  const note = activeNote();
-  if (!note) return;
-  note[field] = value;
-  note.updatedAt = new Date().toISOString();
-  save();
-  elements.wordCount.textContent = `${wordTotal(note.body)} words`;
-  document.getElementById('edited-label').textContent = 'Just now';
-  renderNotes();
-  renderStreak();
-}
-
-function showToast(message) {
-  elements.toast.textContent = message;
-  elements.toast.classList.add('visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => elements.toast.classList.remove('visible'), 2600);
-}
-
-const assistantActions = {
-  enhance: 'Enhance note',
-  example: 'Add an example',
-  summarize: 'Summarize'
-};
-
-async function requestAssistant(action) {
-  const note = activeNote();
-  if (!note) return;
-  const result = elements.assistantResult;
-  if (location.protocol === 'file:') {
-    const message = document.createElement('p');
-    message.textContent = 'The Gemini assistant needs the app server. Run "node server.js" in the project folder, then open http://localhost:3000.';
-    result.replaceChildren(message);
-    result.hidden = false;
-    return;
-  }
-  const noteId = note.id;
-  const requestId = ++assistantRequestId;
-  const buttons = ['enhance-note', 'add-example', 'summarize-note'].map(id => document.getElementById(id));
-  buttons.forEach(button => { button.disabled = true; });
-  result.replaceChildren();
-  const loading = document.createElement('p');
-  loading.textContent = `${assistantActions[action]} with Gemini...`;
-  result.append(loading);
-  result.hidden = false;
-
-  try {
-    const response = await fetch('/api/assist', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, title: note.title, body: note.body })
-    });
-    const responseText = await response.text();
-    let data;
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      const serverMessage = responseText.trim().slice(0, 120);
-      throw new Error(`The assistant endpoint returned a non-JSON response (HTTP ${response.status}). Run "node server.js" and open http://localhost:3000.${serverMessage ? ` Server said: ${serverMessage}` : ''}`);
-    }
-    if (!response.ok) throw new Error(data.error || 'The assistant request failed.');
-    if (requestId !== assistantRequestId || activeNoteId !== noteId) return;
-
-    const heading = document.createElement('h3');
-    heading.textContent = assistantActions[action];
-    const answer = document.createElement('p');
-    answer.className = 'assistant-answer';
-    answer.textContent = data.text;
-    const insertButton = document.createElement('button');
-    insertButton.className = 'insert-assistant-text';
-    insertButton.type = 'button';
-    insertButton.dataset.insertAssistantText = '';
-    insertButton.dataset.noteId = noteId;
-    insertButton.dataset.action = action;
-    insertButton.textContent = 'Add to note';
-    result.replaceChildren(heading, answer, insertButton);
-  } catch (error) {
-    if (requestId !== assistantRequestId || activeNoteId !== noteId) return;
-    const message = document.createElement('p');
-    message.textContent = error.message;
-    result.replaceChildren(message);
-    console.error('Gemini assistant request failed:', error.message);
-  } finally {
-    buttons.forEach(button => { button.disabled = false; });
-  }
-}
-
-document.getElementById('new-note').addEventListener('click', createNote);
-document.getElementById('top-new-note').addEventListener('click', createNote);
-document.getElementById('empty-new-note').addEventListener('click', createNote);
-elements.title.addEventListener('input', event => updateActiveNote('title', event.target.value));
-elements.body.addEventListener('input', event => updateActiveNote('body', event.target.value));
-elements.folderSelect.addEventListener('change', event => updateActiveNote('folder', event.target.value));
-elements.search.addEventListener('input', event => {
-  query = event.target.value.trim();
-  renderNotes();
-});
-
-document.querySelector('.navigation').addEventListener('click', event => {
-  const filterButton = event.target.closest('[data-filter]');
-  if (filterButton) {
-    activeFilter = filterButton.dataset.filter;
-    document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button === filterButton));
-    renderNotes();
-  }
-  const folderButton = event.target.closest('[data-folder]');
-  if (folderButton) {
-    activeFilter = `folder:${folderButton.dataset.folder}`;
-    document.querySelectorAll('.nav-item').forEach(button => button.classList.remove('active'));
-    renderNotes();
-  }
-});
-
-elements.notesList.addEventListener('click', event => {
-  const card = event.target.closest('[data-note-id]');
-  if (card) selectNote(card.dataset.noteId);
-});
-
-document.getElementById('add-folder').addEventListener('click', () => {
-  const name = window.prompt('Name your new folder:');
-  if (!name || !name.trim()) return;
-  const folderName = name.trim();
-  if (folders.some(folder => folder.name.toLocaleLowerCase() === folderName.toLocaleLowerCase())) {
-    showToast('That folder already exists.');
-    return;
-  }
-  folders.push({ name: folderName, color: ['green', 'blue', 'pink', 'purple'][folders.length % 4] });
-  save();
-  renderFolders();
-});
-
-elements.favoriteButton.addEventListener('click', () => {
-  const note = activeNote();
-  if (!note) return;
-  note.favorite = !note.favorite;
-  save();
-  render();
-});
-
-elements.deleteButton.addEventListener('click', () => {
-  const note = activeNote();
-  if (!note) return;
-  if (!window.confirm(`Delete "${note.title || 'Untitled note'}"? This cannot be undone.`)) return;
-  notes = notes.filter(item => item.id !== note.id);
-  activeNoteId = notes[0]?.id ?? null;
-  save();
-  render();
-  showToast('Note deleted.');
-});
-
-document.getElementById('enhance-note').addEventListener('click', () => requestAssistant('enhance'));
-document.getElementById('add-example').addEventListener('click', () => requestAssistant('example'));
-document.getElementById('summarize-note').addEventListener('click', () => requestAssistant('summarize'));
-elements.assistantResult.addEventListener('click', event => {
-  const button = event.target.closest('[data-insert-assistant-text]');
-  if (!button) return;
-  const note = notes.find(item => item.id === button.dataset.noteId);
-  const answer = elements.assistantResult.querySelector('.assistant-answer');
-  if (!note || !answer) return;
-  const separator = note.body.trim() ? '\n\n' : '';
-  note.body = `${note.body}${separator}${answer.textContent}`;
-  elements.body.value = note.body;
-  updateActiveNote('body', note.body);
-  elements.assistantResult.hidden = true;
-  showToast('Added to your note.');
-});
-
-document.getElementById('share-note').addEventListener('click', async () => {
-  const note = activeNote();
-  if (!note) return;
-  const text = `${note.title || 'Untitled note'}\n\n${note.body}`;
-  try {
-    if (navigator.share) await navigator.share({ title: note.title || 'My note', text });
-    else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      showToast('Note copied to clipboard.');
+    if (introPhase === 'scatter') {
+      target = card.scatter;
+    } else if (introPhase === 'line') {
+      const lineSpacing = isMobile ? 58 : 70;
+      const lineTotalWidth = cards.length * lineSpacing;
+      target = {
+        x: index * lineSpacing - lineTotalWidth / 2,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        opacity: 1
+      };
     } else {
-      showToast('Sharing is not available in this browser.');
+      const circleAngle = (index / cards.length) * 360;
+      const circleRad = circleAngle * Math.PI / 180;
+      const circlePosition = {
+        x: Math.cos(circleRad) * circleRadius,
+        y: Math.sin(circleRad) * circleRadius,
+        rotation: circleAngle + 90
+      };
+
+      const arcAngle = startAngle + index * step + boundedRotation;
+      const arcRad = arcAngle * Math.PI / 180;
+      const arcPosition = {
+        x: Math.cos(arcRad) * arcRadius + parallaxValue,
+        y: Math.sin(arcRad) * arcRadius + arcCenterY,
+        rotation: arcAngle + 90,
+        scale: isMobile ? 1.35 : 1.8
+      };
+
+      target = {
+        x: lerp(circlePosition.x, arcPosition.x, morphValue),
+        y: lerp(circlePosition.y, arcPosition.y, morphValue),
+        rotation: lerp(circlePosition.rotation, arcPosition.rotation, morphValue),
+        scale: lerp(1, arcPosition.scale, morphValue),
+        opacity: 1
+      };
     }
-  } catch (error) {
-    if (error.name !== 'AbortError') {
-      console.error('Could not share this note.', error);
-      showToast('Could not share this note.');
-    }
-  }
+
+    card.element.style.transform =
+      `translate(-50%, -50%) translate(${target.x}px, ${target.y}px) rotate(${target.rotation}deg) scale(${target.scale})`;
+    card.element.style.opacity = target.opacity;
+  });
+
+  if (introPhase === 'circle') requestAnimationFrame(render);
+}
+
+hero.addEventListener('wheel', event => {
+  event.preventDefault();
+  setScroll(virtualScroll + event.deltaY);
+}, { passive: false });
+
+let touchStartY = 0;
+hero.addEventListener('touchstart', event => {
+  touchStartY = event.touches[0].clientY;
+}, { passive: true });
+
+hero.addEventListener('touchmove', event => {
+  event.preventDefault();
+  const touchY = event.touches[0].clientY;
+  setScroll(virtualScroll + (touchStartY - touchY));
+  touchStartY = touchY;
+}, { passive: false });
+
+hero.addEventListener('mousemove', event => {
+  const rect = hero.getBoundingClientRect();
+  const normalizedX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  targetParallax = normalizedX * 100;
 });
 
-document.getElementById('export-notes').addEventListener('click', () => {
-  const backup = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), folders, notes }, null, 2)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(backup);
-  link.download = `vidhya-sarthi-notes-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-  showToast('Your notes backup is ready.');
-});
+window.addEventListener('resize', updateSize);
 
-document.addEventListener('keydown', event => {
-  const command = event.metaKey || event.ctrlKey;
-  if (command && event.key.toLowerCase() === 'n') {
-    event.preventDefault();
-    createNote();
-  }
-  if (command && event.key.toLowerCase() === 'k') {
-    event.preventDefault();
-    elements.search.focus();
-  }
-});
+setTimeout(() => {
+  introPhase = 'line';
+  setScroll(virtualScroll);
+}, 500);
 
-render();
+setTimeout(() => {
+  introPhase = 'circle';
+  setScroll(virtualScroll);
+  requestAnimationFrame(render);
+}, 2500);
+
+setScroll(0);

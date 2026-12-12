@@ -10,13 +10,30 @@ Install Node.js 18 or later, then start the local app server from this folder:
 node server.js
 ```
 
-Open `http://localhost:3000`. The app needs the local server for its Gemini assistant; opening `index.html` directly will not provide AI features.
+Open `http://localhost:3000` for the notes app. The introductory landing page is available at `http://localhost:3000/welcome`. The app needs the local server for its Gemini assistant; opening an HTML file directly will not provide AI features.
 
 ## Saving notes
 
 Notes and folders are stored in this browser's local storage and are not synced to an account. Use the export button in the lower-left profile area to download a JSON backup.
 
 The starter notes are sample content included to make the first launch feel useful. Changes you make are saved locally.
+
+## Doubt-Solving Chatbot API (Phase 1)
+
+The authentication API is a separate Express service in `server/`; it does not replace the existing notes app server. Install dependencies with `npm install`, configure the authentication values in `.env` using `.env.example` as a guide, then run:
+
+```sh
+npm run auth:dev
+```
+
+The API listens on `http://localhost:4000` by default. Set `MONGODB_URI` to your MongoDB Atlas connection string and replace `JWT_SECRET` and `TEACHER_INVITE_CODE` with private values. Do not commit `.env` or put these secrets in browser code.
+
+Phase 1 endpoints:
+
+- `POST /api/auth/register` — create a student account, or a teacher account with `role: "teacher"` and the configured `inviteCode`.
+- `POST /api/auth/login` — authenticate with email and password; returns a JWT and the user's public profile.
+
+Both endpoints use JSON requests and return `{ "success": boolean, "message": string }` responses (successful login also includes `token` and `user`). The API also provides `verifyToken` and `requireRole` middleware for later protected routes.
 
 ## Gemini assistant
 

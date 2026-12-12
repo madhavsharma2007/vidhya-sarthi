@@ -1,4 +1,4 @@
-const signInButton = document.getElementById('google-sign-in');
+﻿const signInButton = document.getElementById('google-sign-in');
 const signOutButton = document.getElementById('google-sign-out');
 const profileName = document.getElementById('profile-name');
 const profileStatus = document.getElementById('profile-status');

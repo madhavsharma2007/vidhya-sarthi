@@ -13,6 +13,14 @@ This document provides implementation-level details for the current Vidhya Sarth
 | `app.js` | Note state, browser storage, rendering, and note interactions |
 | `firebase-auth.js` | Firebase configuration loading and Google authentication |
 | `server.js` | Static HTTP server and Gemini/Firebase API endpoints |
+| `server/server.js` | Express authentication API startup and MongoDB connection |
+| `server/app.js` | Express middleware and authentication routes |
+| `server/models/User.js` | Mongoose user schema |
+| `server/controllers/authController.js` | Registration and login handlers |
+| `server/routes/authRoutes.js` | Authentication route declarations |
+| `server/middleware/authMiddleware.js` | JWT verification and role authorization |
+| `server/middleware/errorHandler.js` | JSON not-found and global error responses |
+| `server/config/database.js` | MongoDB connection helper |
 | `package.json` | Node scripts and package metadata |
 | `.env.example` | Environment variable template |
 | `README.md` | Setup and usage documentation |
@@ -423,6 +431,50 @@ data.candidates[0].content.parts.map(part => part.text || '').join('').trim()
 | No Gemini text | 502 |
 
 For upstream 401/403, the server logs status and returns key/configuration guidance.
+
+## 16. Express authentication API (Phase 1)
+
+### 16.1 Startup and configuration
+
+- Start independently with `npm run auth:dev`; the existing `npm run dev` remains the notes app.
+- `server/server.js` loads the root `.env`, connects to `MONGODB_URI`, then starts Express.
+- `PORT` defaults to `4000`; `CLIENT_URL` defaults to the Vite origin `http://localhost:5173`.
+- `JWT_SECRET` is required. `JWT_EXPIRES_IN` defaults to `1d`.
+- `TEACHER_INVITE_CODE` is required only when registering a teacher.
+
+### 16.2 User model
+
+```text
+name: trimmed string
+email: lowercase, unique string
+passwordHash: bcrypt hash (excluded from normal queries and JSON)
+role: "student" | "teacher" (defaults to "student")
+```
+
+### 16.3 `POST /api/auth/register`
+
+Student request:
+
+```json
+{ "name": "A Student", "email": "student@example.com", "password": "a-secure-password" }
+```
+
+Teacher registration also includes `"role": "teacher"` and `"inviteCode": "<configured code>"`. The invite code is validated on the server and is not saved with the user.
+
+Success returns HTTP `201`, `{ "success": true, "message": "...", "user": { "id", "name", "email", "role" } }`. Invalid input returns `400`, invalid/missing teacher invite returns `403`, duplicate email returns `409`.
+
+### 16.4 `POST /api/auth/login`
+
+Request: `{ "email": "student@example.com", "password": "a-secure-password" }`.
+
+Success returns HTTP `200` with `{ "success": true, "message": "...", "token": "<JWT>", "user": { "id", "name", "email", "role" } }`. Invalid credentials return `401`; invalid input returns `400`. The JWT carries `userId` and `role`.
+
+### 16.5 Authorization middleware and errors
+
+- `verifyToken` accepts `Authorization: Bearer <JWT>`, then sets `req.user` with validated `userId` and role; missing or invalid tokens return `401`.
+- `requireRole("student" | "teacher")` rejects a different role with `403`.
+- Unknown routes return JSON `404`; the global error handler logs server errors and returns JSON `500` without exposing internals.
+- API error bodies use `{ "success": false, "message": "..." }`.
 
 ## 17. Firebase authentication module
 

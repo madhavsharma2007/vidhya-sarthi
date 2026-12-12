@@ -35,6 +35,12 @@ Vidhya Sarthi is a small client-server web application:
           |                            |
   Google Gemini API            Firebase Auth SDK
   / through server             / loaded by browser
+
+ +-------------------+
+ | Express auth API  |
+ | JWT + MongoDB     |
+ | :4000             |
+ +-------------------+
 ```
 
 ## 3. Architectural style
@@ -46,6 +52,7 @@ The application uses a thin-server architecture:
 - Server responsibilities are limited to static hosting and proxying configured external APIs/configuration.
 - The Gemini API key is not exposed to browser JavaScript.
 - Firebase sign-in is performed by Firebase client SDKs loaded in the browser.
+- A separate Express service under `server/` provides the Phase 1 MongoDB-backed student/teacher authentication API on port 4000.
 
 ## 4. Component design
 
@@ -102,6 +109,16 @@ Key feature areas:
 - Validates assistant requests.
 - Calls Google Gemini through HTTPS.
 - Converts upstream outcomes into JSON responses.
+
+### 4.5 Express authentication API (`server/`)
+
+**Responsibility:** Phase 1 account creation, login, and reusable authorization middleware.
+
+- Uses Mongoose to persist users in MongoDB.
+- Hashes passwords with bcrypt before storage.
+- Issues JWTs containing `userId` and `role`.
+- Requires the configured teacher invite code for teacher registration.
+- Runs separately from the existing static/Gemini server.
 
 ## 5. Runtime processes
 
