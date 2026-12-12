@@ -12,6 +12,10 @@ node server.js
 
 Open `http://localhost:3000` for the notes app. The introductory landing page is available at `http://localhost:3000/welcome`. The app needs the local server for its Gemini assistant; opening an HTML file directly will not provide AI features.
 
+## Deploying to Vercel
+
+Import this folder as the project root. `vercel.json` routes `/` and `/notes` to the notes interface and `/welcome` to the introductory page. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. Set `API_KEY` in the Vercel project environment variables to enable Gemini actions; add the Firebase web config variables there to enable Google sign-in.
+
 ## Saving notes
 
 Notes and folders are stored in this browser's local storage and are not synced to an account. Use the export button in the lower-left profile area to download a JSON backup.

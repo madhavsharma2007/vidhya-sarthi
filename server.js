@@ -74,6 +74,15 @@ function getFirebaseConfig() {
 
 function readJson(request) {
   return new Promise((resolve, reject) => {
+    if (request.body !== undefined) {
+      try {
+        resolve(typeof request.body === 'string' ? JSON.parse(request.body) : request.body);
+      } catch {
+        reject(Object.assign(new Error('Request body must be valid JSON.'), { status: 400 }));
+      }
+      return;
+    }
+
     let body = '';
     request.setEncoding('utf8');
     request.on('data', chunk => {
@@ -218,6 +227,10 @@ const server = http.createServer(async (request, response) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Vidhya Sarthi is running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Vidhya Sarthi is running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { getFirebaseConfig, handleAssistant, sendJson };
