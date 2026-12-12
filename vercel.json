@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "rewrites": [
-    { "source": "/notes", "destination": "/index.html" },
-    { "source": "/welcome", "destination": "/welcome.html" }
+    { "source": "/notes", "destination": "/notes.html" },
+    { "source": "/welcome", "destination": "/index.html" },
+    { "source": "/welcome.html", "destination": "/index.html" }
   ]
 }

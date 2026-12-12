@@ -46,14 +46,14 @@ Create a `.env` file using `.env.example` as a guide. **Never commit `.env`**; i
 node server.js
 ```
 
-- Notes app: <http://localhost:3000>
-- Landing page: <http://localhost:3000/welcome>
+- 3D welcome page: <http://localhost:3000>
+- Notes app: <http://localhost:3000/notes>
 
 > The AI features need the local server. Opening an HTML file directly will not work.
 
 ## Deploying to Vercel
 
-Import this folder as the project root. `vercel.json` routes `/` and `/notes` to the notes interface and `/welcome` to the introductory page. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. Set `API_KEY` in the Vercel project environment variables to enable Gemini actions; add the Firebase web config variables there to enable Google sign-in.
+Import this folder as the project root. The 3D welcome page is served at `/` and `/welcome`; the notes app is available at `/notes`. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. Set `API_KEY` in the Vercel project environment variables to enable Gemini actions; add the Firebase web config variables there to enable Google sign-in.
 
 ### 3. Run the authentication API (optional)
 

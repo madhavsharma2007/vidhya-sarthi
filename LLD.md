@@ -8,9 +8,11 @@ This document provides implementation-level details for the current Vidhya Sarth
 
 | File | Responsibility |
 |---|---|
-| `index.html` | DOM structure and static script/style loading |
-| `styles.css` | All layout and responsive visual states |
-| `app.js` | Note state, browser storage, rendering, and note interactions |
+| `index.html` | 3D welcome page and static script/style loading |
+| `styles.css` | Welcome page layout and responsive visual states |
+| `notes.html` | Notes workspace DOM structure and static script/style loading |
+| `notes.css` | Notes workspace layout and responsive visual states |
+| `notes.js` | Note state, browser storage, rendering, and note interactions |
 | `firebase-auth.js` | Firebase configuration loading and Google authentication |
 | `server.js` | Static HTTP server and Gemini/Firebase API endpoints |
 | `server/server.js` | Express authentication API startup and MongoDB connection |
@@ -333,8 +335,13 @@ The URL is revoked immediately after `link.click()`.
 ```text
 /             -> index.html
 /index.html   -> index.html
+/notes        -> notes.html
+/notes.html   -> notes.html
+/welcome      -> index.html
 /styles.css   -> styles.css
 /app.js       -> app.js
+/notes.css    -> notes.css
+/notes.js     -> notes.js
 /firebase-auth.js -> firebase-auth.js
 ```
 

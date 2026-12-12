@@ -16,8 +16,9 @@ Vidhya Sarthi is a small client-server web application:
 
 ```text
 +---------------------- Browser -----------------------+
-| index.html + styles.css                             |
-| app.js: notes, folders, filters, search, streak      |
+| index.html + styles.css: 3D welcome page             |
+| notes.html + notes.css: study notes workspace        |
+| notes.js: notes, folders, filters, search, streak     |
 | firebase-auth.js: optional Google authentication     |
 | localStorage: notes and folders                      |
 +-----------+----------------------+-------------------+
@@ -60,11 +61,12 @@ The application uses a thin-server architecture:
 
 **Responsibility:** Page structure and visual layout.
 
-- `index.html` defines the three-pane workspace: sidebar, note list, and editor.
-- `styles.css` provides responsive desktop, tablet, and compact layouts.
+- `index.html` and `styles.css` provide the 3D welcome page.
+- `notes.html` defines the three-pane workspace: sidebar, note list, and editor.
+- `notes.css` provides responsive desktop, tablet, and compact layouts.
 - Browser support is not required for a framework or build process.
 
-### 4.2 Notes application (`app.js`)
+### 4.2 Notes application (`notes.js`)
 
 **Responsibility:** Local note and UI state.
 
@@ -127,14 +129,14 @@ Key feature areas:
 1. User starts `node server.js`.
 2. Server loads environment variables and static file configuration.
 3. Server listens on `127.0.0.1:3000`, or the `PORT` environment variable.
-4. Browser loads `index.html`, `styles.css`, `app.js`, and `firebase-auth.js`.
-5. `app.js` restores notes and folders or initializes starter data.
+4. Browser loads `notes.html`, `notes.css`, `notes.js`, and `firebase-auth.js`.
+5. `notes.js` restores notes and folders or initializes starter data.
 6. `firebase-auth.js` fetches `/api/firebase-config`.
 
 ### 5.2 Note editing
 
 1. User types in the title or body.
-2. `app.js` updates the active note object.
+2. `notes.js` updates the active note object.
 3. `updatedAt` is set to the current timestamp.
 4. Notes and folders are saved to `localStorage`.
 5. List and streak views are rerendered.
@@ -319,7 +321,7 @@ The code is organized around:
 - A fixed static file allowlist
 - A centralized Gemini action instruction map
 - A centralized Firebase environment field map
-- DOM element caching in `app.js`
+- DOM element caching in `notes.js`
 - Render functions for notes, editor, folders, and streak
 - Event delegation and direct listeners for UI interaction
 

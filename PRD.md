@@ -113,7 +113,7 @@ The user does not want notes uploaded to a notes service and understands that no
 - Add to note SHALL append the response to the existing body, separated by a blank line.
 - Requests SHALL be blocked from use while a previous assistant response is loading if any button is reused.
 - A note or app navigation change SHALL prevent a stale response from being displayed.
-- Direct opening of `index.html` SHALL show a server-required message for assistant and sign-in features.
+- Direct opening of `notes.html` SHALL show a server-required message for assistant and sign-in features.
 
 ### FR-8 Sharing
 
@@ -176,8 +176,9 @@ The user does not want notes uploaded to a notes service and understands that no
 
 ### 10.1 Static app
 
-- `GET /` returns `index.html`
-- `GET /index.html`, `/styles.css`, `/app.js`, and `/firebase-auth.js` return the corresponding static asset
+- `GET /` returns the 3D welcome page from `index.html`
+- `GET /notes` returns the notes workspace from `notes.html`
+- `GET /index.html`, `/notes.html`, `/styles.css`, `/app.js`, `/notes.css`, `/notes.js`, and `/firebase-auth.js` return the corresponding static asset
 - Unsupported methods SHALL be rejected
 - Unknown paths SHALL return `404`
 
