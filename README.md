@@ -1,52 +1,102 @@
-# Vidhya Sarthi
+# 📚 Vidhya Sarthi
 
-Vidhya Sarthi is a small, browser-based AI notes app prototype. It includes searchable notes, folders, favorites, a seven-day activity chart, a writing streak, note sharing, and JSON backups.
+**A small, browser-based AI notes app for students.** Write and organize notes, then use Google Gemini to enhance, summarize, or add examples to them.
 
-## Run it
+## ✨ Features
 
-Install Node.js 18 or later, then start the local app server from this folder:
+- 🔍 Searchable notes
+- 📁 Folders and ⭐ favorites
+- 📊 Seven-day activity chart and 🔥 writing streak
+- 🔗 Note sharing
+- 💾 JSON backup and export
+- 🤖 Gemini assistant: **Enhance note**, **Add an example**, **Summarize**
+- 🔐 Google sign-in with Firebase Authentication
+- 🧑‍🏫 Doubt-Solving Chatbot API (Phase 1): JWT authentication with student and teacher roles
+
+## 🛠️ Tech Stack
+
+- **Runtime:** Node.js 18+
+- **AI:** Google Gemini API
+- **Auth (web app):** Firebase Authentication (Google sign-in)
+- **Auth (API service):** Express, MongoDB Atlas, JWT
+- **Storage (notes):** Browser local storage
+
+## 🚀 Getting Started
+
+### 1. Install and configure
+
+```sh
+npm install
+```
+
+Create a `.env` file using `.env.example` as a guide. **Never commit `.env`**; it is ignored by Git.
+
+| Variable | Purpose |
+| --- | --- |
+| `API_KEY` | Gemini API key (server-side only) |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite` |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Firebase Web app config for Google sign-in |
+| `MONGODB_URI` | MongoDB Atlas connection string (auth API) |
+| `JWT_SECRET` | Private secret for signing tokens (auth API) |
+| `TEACHER_INVITE_CODE` | Private code required to register a teacher (auth API) |
+
+### 2. Run the notes app
 
 ```sh
 node server.js
 ```
 
-Open `http://localhost:3000` for the notes app. The introductory landing page is available at `http://localhost:3000/welcome`. The app needs the local server for its Gemini assistant; opening an HTML file directly will not provide AI features.
+- Notes app: <http://localhost:3000>
+- Landing page: <http://localhost:3000/welcome>
+
+> The AI features need the local server. Opening an HTML file directly will not work.
 
 ## Deploying to Vercel
 
 Import this folder as the project root. `vercel.json` routes `/` and `/notes` to the notes interface and `/welcome` to the introductory page. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. Set `API_KEY` in the Vercel project environment variables to enable Gemini actions; add the Firebase web config variables there to enable Google sign-in.
 
-## Saving notes
+### 3. Run the authentication API (optional)
 
-Notes and folders are stored in this browser's local storage and are not synced to an account. Use the export button in the lower-left profile area to download a JSON backup.
-
-The starter notes are sample content included to make the first launch feel useful. Changes you make are saved locally.
-
-## Doubt-Solving Chatbot API (Phase 1)
-
-The authentication API is a separate Express service in `server/`; it does not replace the existing notes app server. Install dependencies with `npm install`, configure the authentication values in `.env` using `.env.example` as a guide, then run:
+The auth API is a separate Express service in `server/` and does not replace the notes app server.
 
 ```sh
 npm run auth:dev
 ```
 
-The API listens on `http://localhost:4000` by default. Set `MONGODB_URI` to your MongoDB Atlas connection string and replace `JWT_SECRET` and `TEACHER_INVITE_CODE` with private values. Do not commit `.env` or put these secrets in browser code.
+It listens on <http://localhost:4000> by default.
 
-Phase 1 endpoints:
+## 💾 Saving Notes
 
-- `POST /api/auth/register` — create a student account, or a teacher account with `role: "teacher"` and the configured `inviteCode`.
-- `POST /api/auth/login` — authenticate with email and password; returns a JWT and the user's public profile.
+Notes and folders are stored in your browser's local storage and are **not synced to an account**. Use the export button in the lower-left profile area to download a JSON backup. The starter notes are sample content, and any changes you make are saved locally.
 
-Both endpoints use JSON requests and return `{ "success": boolean, "message": string }` responses (successful login also includes `token` and `user`). The API also provides `verifyToken` and `requireRole` middleware for later protected routes.
+## 🤖 Gemini Assistant
 
-## Gemini assistant
+The **Enhance note**, **Add an example**, and **Summarize** buttons send the current note title and content to Google Gemini. The response appears in the app and can be added to the note.
 
-The **Enhance note**, **Add an example**, and **Summarize** buttons send the current note title and content to Google Gemini when clicked. The response is shown in the app and can be added to the note.
+- The server reads `API_KEY` from `.env`; the key is never exposed in browser code.
+- Requests need an internet connection and may use your Google AI API quota.
+- ⚠️ Avoid sending sensitive note content.
 
-The server reads `API_KEY` from `.env`; keep this file private and never put the key in browser code. `.env` is ignored by Git. The default model is `gemini-3.5-flash-lite`; set `GEMINI_MODEL` in `.env` to use another Gemini model. Assistant requests require an internet connection and may use your Google AI API quota. Avoid sending sensitive note content.
+## 🔐 Google Sign-In
 
-## Google sign-in
+1. Add the Firebase Web app config values to `.env` (see the table above) and restart the server.
+2. In Firebase Authentication, enable **Google** and add `localhost` to **Authorized domains**.
 
-Add the Firebase Web app config values to `.env` using the `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, and `FIREBASE_APP_ID` names shown in `.env.example`, then restart the server. These are Firebase client configuration values, not an Admin SDK service-account key. The server exposes only these whitelisted web config values to the browser. In Firebase Authentication settings, enable Google and add `localhost` to Authorized domains.
+These are Firebase client config values, not an Admin SDK service-account key. Sign-in authenticates the user only; notes are still saved in local storage.
 
-Google sign-in authenticates the user with Firebase. Notes are still saved in this browser's local storage; sign-in does not sync notes to Firebase.
+## 🧑‍🏫 Doubt-Solving Chatbot API (Phase 1)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create a student account, or a teacher account with `role: "teacher"` and the configured `inviteCode` |
+| POST | `/api/auth/login` | Log in with email and password; returns a JWT and the user's public profile |
+
+Requests and responses are JSON in the form `{ "success": boolean, "message": string }`. A successful login also returns `token` and `user`. The `verifyToken` and `requireRole` middleware are provided for future protected routes.
+
+## 📸 Screenshots
+
+_Add screenshots here._
+
+## 👤 Author
+
+**Madhav Sharma** · [@madhavsharma2007](https://github.com/madhavsharma2007)
