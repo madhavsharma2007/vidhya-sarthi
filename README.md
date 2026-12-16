@@ -33,7 +33,7 @@ Create a `.env` file using `.env.example` as a guide. **Never commit `.env`**; i
 
 | Variable                                                                             | Purpose                                                |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `API_KEY`                                                                            | Gemini API key (server-side only)                      |
+| `GEMINI_API_KEY` (or legacy `API_KEY`)                                               | Gemini API key (server-side only)                      |
 | `GEMINI_MODEL`                                                                       | Optional. Defaults to `gemini-3.5-flash-lite`          |
 | `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Firebase Web app config for Google sign-in             |
 | `MONGODB_URI`                                                                        | MongoDB Atlas connection string (auth API)             |
@@ -53,7 +53,7 @@ node server.js
 
 ## Deploying to Vercel
 
-Import this folder as the project root. The 3D welcome page is served at `/` and `/welcome`; the notes app is available at `/notes`. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. In Vercel **Project Settings → Environment Variables**, set `API_KEY` to a valid Google AI Studio API key and enable it for **Production** (and Preview/Development if needed). Redeploy after changing environment variables. Also verify the Generative Language API is enabled and that the key's API restrictions allow it. Since Gemini is called server-to-server, do not restrict this key to website HTTP referrers. Add the Firebase web config variables there to enable Google sign-in.
+Import this folder as the project root. The 3D welcome page is served at `/` and `/welcome`; the notes app is available at `/notes`. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. In Vercel **Project Settings → Environment Variables**, set `GEMINI_API_KEY` (or legacy `API_KEY`) to a valid Google AI Studio API key and enable it for **Production** (and Preview/Development if needed). Redeploy after changing environment variables. Also verify the Generative Language API is enabled and that the key's API restrictions allow it. Since Gemini is called server-to-server, do not restrict this key to website HTTP referrers. Add the Firebase web config variables there to enable Google sign-in.
 
 ### 3. Run the authentication API (optional)
 
@@ -73,7 +73,7 @@ Notes and folders are stored in your browser's local storage and are **not synce
 
 The **Enhance note**, **Add an example**, and **Summarize** buttons send the current note title and content to Google Gemini. The response appears in the app and can be added to the note.
 
-- The server reads `API_KEY` from `.env`; the key is never exposed in browser code.
+- The server reads `GEMINI_API_KEY` (or legacy `API_KEY`) from `.env`; the key is never exposed in browser code.
 - Requests need an internet connection and may use your Google AI API quota.
 - ⚠️ Avoid sending sensitive note content.
 

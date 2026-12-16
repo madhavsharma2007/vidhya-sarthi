@@ -124,8 +124,9 @@ async function handleAssistant(request, response) {
     sendJson(response, 400, { error: 'Add a title or some note content first.' });
     return;
   }
-  if (!process.env.API_KEY) {
-    sendJson(response, 503, { error: 'API_KEY is missing. Set it in the server environment and redeploy or restart the server.' });
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  if (!apiKey) {
+    sendJson(response, 503, { error: 'GEMINI_API_KEY is missing. Set GEMINI_API_KEY (or API_KEY) in the server environment and redeploy or restart the server.' });
     return;
   }
 
@@ -142,7 +143,7 @@ async function handleAssistant(request, response) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': process.env.API_KEY
+        'x-goog-api-key': apiKey
       },
       body: JSON.stringify({
         systemInstruction: {
