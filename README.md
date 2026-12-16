@@ -31,14 +31,14 @@ npm install
 
 Create a `.env` file using `.env.example` as a guide. **Never commit `.env`**; it is ignored by Git.
 
-| Variable | Purpose |
-| --- | --- |
-| `API_KEY` | Gemini API key (server-side only) |
-| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite` |
-| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Firebase Web app config for Google sign-in |
-| `MONGODB_URI` | MongoDB Atlas connection string (auth API) |
-| `JWT_SECRET` | Private secret for signing tokens (auth API) |
-| `TEACHER_INVITE_CODE` | Private code required to register a teacher (auth API) |
+| Variable                                                                             | Purpose                                                |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `API_KEY`                                                                            | Gemini API key (server-side only)                      |
+| `GEMINI_MODEL`                                                                       | Optional. Defaults to `gemini-3.5-flash-lite`          |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Firebase Web app config for Google sign-in             |
+| `MONGODB_URI`                                                                        | MongoDB Atlas connection string (auth API)             |
+| `JWT_SECRET`                                                                         | Private secret for signing tokens (auth API)           |
+| `TEACHER_INVITE_CODE`                                                                | Private code required to register a teacher (auth API) |
 
 ### 2. Run the notes app
 
@@ -53,7 +53,7 @@ node server.js
 
 ## Deploying to Vercel
 
-Import this folder as the project root. The 3D welcome page is served at `/` and `/welcome`; the notes app is available at `/notes`. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. Set `API_KEY` in the Vercel project environment variables to enable Gemini actions; add the Firebase web config variables there to enable Google sign-in.
+Import this folder as the project root. The 3D welcome page is served at `/` and `/welcome`; the notes app is available at `/notes`. The `/api/assist` and `/api/firebase-config` endpoints run as Vercel Functions. In Vercel **Project Settings → Environment Variables**, set `API_KEY` to a valid Google AI Studio API key and enable it for **Production** (and Preview/Development if needed). Redeploy after changing environment variables. Also verify the Generative Language API is enabled and that the key's API restrictions allow it. Since Gemini is called server-to-server, do not restrict this key to website HTTP referrers. Add the Firebase web config variables there to enable Google sign-in.
 
 ### 3. Run the authentication API (optional)
 
@@ -86,10 +86,10 @@ These are Firebase client config values, not an Admin SDK service-account key. S
 
 ## 🧑‍🏫 Doubt-Solving Chatbot API (Phase 1)
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Create a student account, or a teacher account with `role: "teacher"` and the configured `inviteCode` |
-| POST | `/api/auth/login` | Log in with email and password; returns a JWT and the user's public profile |
+| Method | Endpoint             | Description                                                                                           |
+| ------ | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register` | Create a student account, or a teacher account with `role: "teacher"` and the configured `inviteCode` |
+| POST   | `/api/auth/login`    | Log in with email and password; returns a JWT and the user's public profile                           |
 
 Requests and responses are JSON in the form `{ "success": boolean, "message": string }`. A successful login also returns `token` and `user`. The `verifyToken` and `requireRole` middleware are provided for future protected routes.
 

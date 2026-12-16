@@ -125,7 +125,7 @@ async function handleAssistant(request, response) {
     return;
   }
   if (!process.env.API_KEY) {
-    sendJson(response, 503, { error: 'API_KEY is missing. Add your Gemini key to .env and restart the server.' });
+    sendJson(response, 503, { error: 'API_KEY is missing. Set it in the server environment and redeploy or restart the server.' });
     return;
   }
 
@@ -161,8 +161,12 @@ async function handleAssistant(request, response) {
 
   if (!upstream.ok) {
     console.error(`Gemini returned HTTP ${upstream.status}.`);
-    const message = upstream.status === 401 || upstream.status === 403
-      ? 'Gemini rejected the API key. Check that API_KEY is valid and enabled for the Gemini API.'
+    const message = upstream.status === 401
+      ? 'Gemini rejected API_KEY. In Vercel, replace it with a valid Google AI Studio API key, confirm Production is selected, and redeploy.'
+      : upstream.status === 403
+        ? 'Gemini denied access. In Google AI Studio/Cloud, enable the Generative Language API and check API_KEY restrictions. Server requests cannot use website HTTP-referrer restrictions.'
+      : upstream.status === 400
+        ? 'Gemini rejected the request. Verify API_KEY is a valid Google AI Studio key and GEMINI_MODEL is available, then update the Vercel environment variables and redeploy.'
       : upstream.status === 429
         ? 'Gemini rate limit reached. Please wait a moment and try again.'
         : 'Gemini could not complete this request. Check the model and API configuration, then try again.';
